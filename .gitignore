@@ -9,3 +9,4 @@ docs/
 sdkconfig.defaults.bench
 sdkconfig.bench
 .claude/
+components/os_core/wifi_secrets.h

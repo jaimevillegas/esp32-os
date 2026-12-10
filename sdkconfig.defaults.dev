@@ -1,2 +1,5 @@
 # Development build
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# Phase 1 of the light logger: log the PCF8591 inputs every second
+CONFIG_OS_DEBUG_ANALOG=y

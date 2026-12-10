@@ -1,9 +1,12 @@
-// Status bar: title on the left; USB, charge and battery icons plus percentage on the right.
+// Status bar: title on the left; local time (once the clock is set), radio, SD, USB, charge and
+// battery icons plus percentage on the right.
+#include <time.h>
+
 #include "os_power.h"
 #include "os_ui.h"
 #include "ui_chrome.h"
 
-static lv_obj_t *s_bt, *s_wifi, *s_sd, *s_usb, *s_charge, *s_bat, *s_pct;
+static lv_obj_t *s_clock, *s_bt, *s_wifi, *s_sd, *s_usb, *s_charge, *s_bat, *s_pct;
 static volatile int s_wifi_level = -1, s_bt_state;
 static int s_wifi_shown = -2, s_bt_shown = -1;
 static volatile bool s_sd_present;
@@ -44,8 +47,24 @@ static void refresh_radios(void)
     }
 }
 
+// Local time (TZ is set by os_core), hidden until SNTP has set the clock (any date before 2025).
+static void refresh_clock(void)
+{
+    static int shown_min = -1;
+    const time_t now = time(NULL);
+    if (now < 1735689600) return;
+    struct tm lt;
+    localtime_r(&now, &lt);
+    const int m = lt.tm_hour * 60 + lt.tm_min;
+    if (m == shown_min) return;
+    if (shown_min < 0) lv_obj_set_hidden(s_clock, false);
+    shown_min = m;
+    lv_label_set_text_fmt(s_clock, "%02d:%02d", lt.tm_hour, lt.tm_min);
+}
+
 static void refresh(lv_timer_t *t)
 {
+    refresh_clock();
     refresh_radios();
     if (s_sd_present != s_sd_shown) {
         s_sd_shown = s_sd_present;
@@ -134,6 +153,9 @@ void ui_status_bar_create(void)
     lv_obj_set_clickable(right, false);
     lv_obj_set_event_bubble(right, true);
 
+    s_clock = icon(right, "");
+    lv_obj_set_hidden(s_clock, true);
+    lv_obj_set_event_bubble(s_clock, true);
     s_bt = icon(right, LV_SYMBOL_BLUETOOTH);
     lv_obj_set_hidden(s_bt, true);
     lv_obj_set_event_bubble(s_bt, true);

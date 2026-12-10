@@ -66,6 +66,13 @@ void svc_net_disconnect(void);
 void svc_net_forget(const char *ssid);
 void svc_net_status(svc_net_status_t *out);
 
+// Adds a network compiled into the firmware to the saved list (RAM only, not written to NVS) and
+// switches Wi-Fi on, so the usual auto-connect logic joins it. Call after svc_net_init().
+void svc_net_provision(const char *ssid, const char *password);
+
+// True once SNTP has set the system clock at least once since boot. SNTP starts with the radio.
+bool svc_net_time_synced(void);
+
 #ifdef __cplusplus
 }
 #endif

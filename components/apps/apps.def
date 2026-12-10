@@ -1,5 +1,8 @@
 // Apps compiled into the firmware. One OS_APP(name, namespace) per app; the namespace must
 // expose `extern const os::Manifest kManifest`. Order here is the launcher order.
+#if CONFIG_OS_APP_LIGHTLOG
+OS_APP(lightlog, apps::lightlog)
+#endif
 #if CONFIG_OS_APP_FILES
 OS_APP(files, apps::files)
 #endif

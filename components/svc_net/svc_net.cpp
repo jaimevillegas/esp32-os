@@ -18,6 +18,7 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_netif.h"
+#include "esp_netif_sntp.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
@@ -552,6 +553,27 @@ void teardownStack() {
   }
 }
 
+// SNTP runs inside lwIP and survives the radio being switched off and on, so it is started once,
+// the first time the network stack exists. Until a link is up its requests simply time out.
+volatile bool s_time_synced = false;
+
+void onTimeSync(struct timeval* tv) {
+  const bool first = !s_time_synced;
+  s_time_synced = true;
+  ESP_LOGI(TAG, "clock set by SNTP (%lld)", (long long)tv->tv_sec);
+  if (first) notify(false);
+}
+
+void startSntpOnce() {
+  static bool started = false;
+  if (started) return;
+  esp_sntp_config_t cfg = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+  cfg.wait_for_sync = false;
+  cfg.sync_cb = onTimeSync;
+  started = esp_netif_sntp_init(&cfg) == ESP_OK;
+  if (!started) ESP_LOGW(TAG, "SNTP start failed");
+}
+
 void doEnable() {
   {
     Lock l;
@@ -560,6 +582,7 @@ void doEnable() {
     g.retry_n = 0;
   }
   esp_netif_init();
+  startSntpOnce();
   const esp_err_t le = esp_event_loop_create_default();
   g.loop_ours = le == ESP_OK;
   g.netif = esp_netif_create_default_wifi_sta();
@@ -918,6 +941,19 @@ void svc_net_forget(const char* ssid) {
   }
   post(c);
 }
+
+void svc_net_provision(const char* ssid, const char* password) {
+  if (!g.big || !ssid || !ssid[0]) return;
+  {
+    Lock l;
+    savedPut(ssid, password ? password : "");
+  }
+  ESP_LOGI(TAG, "compiled-in network \"%s\" added", ssid);
+  if (!g.want_on) svc_net_set_enabled(true);
+  else post(CmdType::Auto);        // already on: try it now (no-op while connected)
+}
+
+bool svc_net_time_synced(void) { return s_time_synced; }
 
 void svc_net_status(svc_net_status_t* out) {
   memset(out, 0, sizeof *out);

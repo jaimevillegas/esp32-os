@@ -11,7 +11,7 @@
 
 namespace os {
 
-enum Perm : uint32_t { NET = 1, AUDIO = 2, SD = 4, BLE = 8, NVS = 16, LONG_TASK = 32, LED = 64 };
+enum Perm : uint32_t { NET = 1, AUDIO = 2, SD = 4, BLE = 8, NVS = 16, LONG_TASK = 32, LED = 64, IO = 128 };
 
 // Topic payloads (Msg.arg):
 //   Power   : bits 0-7 percent, bit 8 usb, bit 9 charging
@@ -94,6 +94,9 @@ class Device {
   virtual void sysInfo(SysInfo& out) const = 0;
   virtual PowerInfo power() const = 0;
   virtual uint32_t nowMs() const = 0;
+  // Wall-clock time in milliseconds since 1970-01-01 UTC. False while the clock has never been
+  // set (it is set by SNTP once Wi-Fi is connected, and survives a software restart).
+  virtual bool wallTimeMs(int64_t& utc_ms) const = 0;
   virtual void requestClose() = 0;             // closes the calling app (deferred)
   virtual int  appCount() const = 0;
   virtual bool appInfo(int index, AppInfo& out) const = 0;
@@ -225,6 +228,16 @@ class Recorder {
   virtual void status(RecStatus& out) const = 0;
 };
 
+// ---- External analog inputs (Perm::IO) ---------------------------------------------------
+// A 4-channel 8-bit ADC (PCF8591) on the expansion I2C port. Full scale (255) = its VREF, which is
+// the board's 3.3 V on the YL-40 module. The module may be unplugged: read() then returns false.
+class Analog {
+ public:
+  static constexpr int kChannels = 4;
+  virtual ~Analog() = default;
+  virtual bool read(uint8_t out[kChannels]) = 0;   // AIN0..AIN3 in one conversion burst (< 1 ms)
+};
+
 // Pointers to the system services, filled by os_core. Null while a service does not exist.
 struct Services {
   Fs* fs = nullptr;
@@ -233,6 +246,7 @@ struct Services {
   Ble* ble = nullptr;
   Led* led = nullptr;
   Recorder* rec = nullptr;
+  Analog* analog = nullptr;
 };
 
 class Context {              // injected; services are null when the permission is missing
@@ -249,6 +263,7 @@ class Context {              // injected; services are null when the permission 
   Led* led() { return has(LED) ? sv_.led : nullptr; }
   Recorder* recorder() { return has(AUDIO) && has(SD) ? sv_.rec : nullptr; }
   Audio* audio() { return has(AUDIO) ? sv_.audio : nullptr; }
+  Analog* analog() { return has(IO) ? sv_.analog : nullptr; }
   Fs* sd() { return has(SD) ? sv_.fs : nullptr; }
   bool has(Perm p) const { return perms_ & p; }
 

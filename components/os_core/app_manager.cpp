@@ -83,7 +83,7 @@ bool ensureArena(Slot& s) {
   s.ctx = new (s.arena.allocate(sizeof(Context), alignof(Context)))
       Context(bus(), s.kv, device(), s.arena, s.m->perms,
               Services{fsService(), audioService(), netService(), bleService(), ledService(),
-                       recorderService()});
+                       recorderService(), analogService()});
   return true;
 }
 

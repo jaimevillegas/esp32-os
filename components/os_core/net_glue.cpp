@@ -6,6 +6,11 @@
 #include "os_ui.h"
 #include "svc_net.h"
 
+#if __has_include("wifi_secrets.h")
+#include "wifi_secrets.h"   // git-ignored; see wifi_secrets.example.h
+#define OS_HAVE_WIFI_SECRETS 1
+#endif
+
 namespace os::core {
 
 namespace {
@@ -75,6 +80,9 @@ Net* netService() { return &s_net; }
 void netStart() {
   os_ui_set_wifi(-1);
   svc_net_init(onNetChange);
+#ifdef OS_HAVE_WIFI_SECRETS
+  svc_net_provision(OS_WIFI_SSID, OS_WIFI_PASSWORD);
+#endif
 }
 
 }  // namespace os::core

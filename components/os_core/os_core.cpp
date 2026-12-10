@@ -1,5 +1,8 @@
 #include "os_core.h"
 
+#include <cstdlib>
+#include <ctime>
+
 #include "core_internal.h"
 #include "esp_log.h"
 #include "nvs_flash.h"
@@ -64,6 +67,8 @@ static void debugRadiosTask(void*) {
 #endif
 
 extern "C" void os_core_start(void) {
+  setenv("TZ", CONFIG_OS_TIMEZONE, 1);
+  tzset();
   initNvs("nvs");
   initNvs("nvs_app");
 
@@ -79,6 +84,7 @@ extern "C" void os_core_start(void) {
   bleStart();
   ledStart();
   recorderStart();
+  analogStart();
   os_ui_set_brightness_commit_cb(onBrightnessCommit);
   os_power_set_change_cb(onPowerChange);
   startServices();

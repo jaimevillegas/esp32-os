@@ -24,4 +24,8 @@ config OS_APP_RECORDER
     bool "Voice recorder"
     default y
 
+config OS_APP_LIGHTLOG
+    bool "Light logger (PCF8591 light sensor and battery voltage to microSD)"
+    default y
+
 endmenu

@@ -95,10 +95,12 @@ Net* netService();               // net_glue.cpp
 Ble* bleService();               // ble_glue.cpp
 Led* ledService();               // led_glue.cpp
 Recorder* recorderService();     // recorder_glue.cpp
+Analog* analogService();         // analog_glue.cpp: always non-null (module may be unplugged)
 void netStart();                 // net_glue.cpp:      called once before the UI starts
 void bleStart();                 // ble_glue.cpp
 void ledStart();                 // led_glue.cpp
 void recorderStart();            // recorder_glue.cpp
+void analogStart();              // analog_glue.cpp
 void storageStart();             // storage_glue.cpp: called once before the UI starts
 void audioStart();               // audio_glue.cpp:   called once before the UI starts
 void requestSleep();             // sleep_glue.cpp:   any task; performs the sleep on the ui task

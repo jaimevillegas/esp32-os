@@ -1,0 +1,10 @@
+menu "External analog input (PCF8591)"
+
+config SVC_PCF8591_ADDR
+    hex "I2C address"
+    range 0x48 0x4F
+    default 0x48
+    help
+        7-bit address of the PCF8591: 0x48 with A0..A2 tied to GND (YL-40 module default).
+
+endmenu

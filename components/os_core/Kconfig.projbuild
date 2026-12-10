@@ -1,7 +1,18 @@
 menu "OS core"
 
+config OS_TIMEZONE
+    string "Time zone (POSIX TZ string)"
+    default "<-05>5"
+    help
+        Local time shown on screen. "<-05>5" is UTC-5 without daylight saving time.
+        Logged timestamps stay in UTC.
+
 config OS_DEBUG_RADIOS
     bool "Turn Wi-Fi and BLE on at boot and log the heap (memory measurements)"
+    default n
+
+config OS_DEBUG_ANALOG
+    bool "Log the external analog inputs (PCF8591) every second"
     default n
 
 endmenu

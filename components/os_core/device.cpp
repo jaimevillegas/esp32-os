@@ -1,6 +1,8 @@
 #include <cstdarg>
 #include <cstring>
 #include <cstdio>
+#include <ctime>
+#include <sys/time.h>
 
 #include "core_internal.h"
 #include "driver/temperature_sensor.h"
@@ -107,6 +109,9 @@ static void cpuLoad(int8_t out[2]) {
 
 NvsKv& systemKv() { return s_sys_kv; }
 
+// Any time before this (2025-01-01 UTC) means the clock was never set since power-up.
+constexpr time_t kClockValidAfter = 1735689600;
+
 class DeviceImpl final : public Device {
  public:
   uint8_t brightness() const override { return os_ui_get_brightness(); }
@@ -151,6 +156,14 @@ class DeviceImpl final : public Device {
   }
 
   uint32_t nowMs() const override { return (uint32_t)(esp_timer_get_time() / 1000); }
+
+  bool wallTimeMs(int64_t& utc_ms) const override {
+    timeval tv;
+    gettimeofday(&tv, nullptr);
+    if (tv.tv_sec < kClockValidAfter) return false;
+    utc_ms = (int64_t)tv.tv_sec * 1000 + tv.tv_usec / 1000;
+    return true;
+  }
 
   void requestClose() override { closeForegroundAsync(); }
   void sleep() override { requestSleep(); }
