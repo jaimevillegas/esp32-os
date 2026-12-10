@@ -5,7 +5,6 @@ sdkconfig.release
 sdkconfig.diag
 managed_components/
 dependencies.lock
-docs/
 sdkconfig.defaults.bench
 sdkconfig.bench
 .claude/
