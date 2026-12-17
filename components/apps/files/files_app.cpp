@@ -1,4 +1,5 @@
-// File explorer for the microSD card (browsing only).
+// File explorer for the microSD card: browsing, file details, and a paged viewer for text and
+// CSV files (text_viewer.cpp).
 //
 // Memory model: the entry table lives in the app arena (std::pmr). The list is virtualised:
 // only kPool row widgets exist, re-bound while scrolling, so a 512-entry folder costs the same
@@ -16,6 +17,7 @@
 #include <vector>
 
 #include "os/app.h"
+#include "text_viewer.h"
 
 namespace apps::files {
 
@@ -239,6 +241,7 @@ class FilesApp final : public os::App {
   // Back to the root (or the empty state when there is no card). Drops any open detail view.
   void reset() {
     closeDetail();
+    viewer_.close();
     const bool present = fs_ && fs_->mounted();
     has_card_ = present;
     if (!present) {
@@ -431,6 +434,9 @@ class FilesApp final : public os::App {
       if (!childPath(nm)) return;                    // path too long
       memcpy(path_buf_, scratch_, strlen(scratch_) + 1);
       load();
+    } else if (e.kind == Text && childPath(nm)) {
+      static const char* const csv[] = {"csv", nullptr};
+      if (!viewer_.open(root_, scratch_, nm, extIs(nm, csv))) showDetail(nm, e.kind);
     } else {
       showDetail(nm, e.kind);
     }
@@ -533,6 +539,7 @@ class FilesApp final : public os::App {
            *list_ = nullptr, *spacer_ = nullptr, *msg_ = nullptr, *hint_ = nullptr, *detail_ = nullptr;
   lv_timer_t* timer_ = nullptr;
   Row rows_[kPool];
+  TextViewer viewer_;
 };
 
 static os::App* make(std::pmr::memory_resource& m) {
